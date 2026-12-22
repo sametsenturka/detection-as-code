@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dac"
+version = "0.1.0"
+description = "Detection-as-Code CLI (Splunk)"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest", "yamllint"]
+
+[project.scripts]
+dac = "dac.cli:main"
+
+[tool.setuptools]
+packages = ["dac"]
+
+[tool.pytest.ini_options]
+# dac/test_runner.py bir test dosyası değil; pytest yalnızca unit_tests'e bakar.
+testpaths = ["unit_tests"]

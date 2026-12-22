@@ -1,0 +1,13 @@
+# Taslak format. Kesin hali Faz 4'te test runner yazılırken belirlenir.
+rule: detections/<platform>/<kural>.yml
+time_range:
+  earliest: '0'
+  latest: now
+true_positives:
+  source: botsv3 # botsv3 | attack_data | synthetic
+  file: tp_botsv3.json
+false_positives:
+  file: fp_botsv3.json
+  max_count: 0 # BOTSv3'teki gerçek hacmi görünce güncelle, ADR'de gerekçelendir
+evasion:
+  file: evasion.json

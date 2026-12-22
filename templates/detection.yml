@@ -1,0 +1,25 @@
+# Alan adlarını kullandığın contentctl sürümünün şablonuyla karşılaştır.
+name: ''
+id: '' # python -c "import uuid; print(uuid.uuid4())"
+version: 1
+date: 'YYYY-AA-GG'
+author: Samet Senturk
+status: experimental
+type: TTP
+description: ''
+data_source: []
+search: ''
+how_to_implement: ''
+known_false_positives: ''
+references: []
+tags:
+  analytic_story: []
+  asset_type: ''
+  mitre_attack_id: []
+  product:
+    - Splunk Enterprise
+  security_domain: '' # endpoint | identity | cloud ...
+dac:
+  stage: staging # staging | production | deprecated
+  test: tests/<platform>/<kural>/test.yml
+  fp_notes: docs/ADS/<kural>.md#false-positives
