@@ -20,7 +20,7 @@ Loglar soldan Splunk'a girer, kurallar orada çalışır, sağda alert ve raporl
 | Canlı akış ve triage | [Replay](replay/README.md) |
 | Coverage nasıl ölçülüyor? | [Raporlar](reports/README.md) |
 | Çekirdekten sonra ne var? | [Genişlemeler](extensions/README.md) |
-| Bütün diyagramlar | [Diyagramlar](docs/diagrams/README.md) |
+| Bütün diyagramlar | [Bu sayfada, aşağıda](#diyagramlar) |
 
 ## Tespit backlog'u
 
@@ -90,3 +90,89 @@ Self-hosted işler fork PR'larında asla çalıştırılmaz.
 
 - Parola, token ve gerçek hesap bilgisi repoya girmez. Yerel değerler `.env` dosyasında durur (`.env.example`'a bak).
 - Gerçek bir AWS hesabından alınan olay, sanitize edilmeden fixture olamaz.
+
+## Diyagramlar
+
+Genel bakış [yukarıda](#mimari). Diyagramlar hedef tasarımı gösterir; kesik çizgi isteğe bağlı genişleme demektir. Düzenlenebilir kaynak: [`docs/diagrams/`](docs/diagrams/README.md).
+
+### Çekirdek
+
+#### Veri kaynakları
+
+Logların nereden geldiği ve hangi index'e yazıldığı. Her kaynağın kendi index'i var, böylece bir sonucun nereden geldiği hep bellidir. [Ayrıntı](docs/architecture.md#veri-kaynakları)
+
+![Veri kaynakları](docs/diagrams/01-data-sources.png)
+
+#### Splunk'ın içi
+
+Index macro'ları index adlarını kurallardan gizler, kurallar `dac_detections` app'inde çalışır, sonuçlar `dac_alerts`'a yazılır. [Ayrıntı](docs/architecture.md#splunkın-içi)
+
+![Splunk'ın içi](docs/diagrams/02-splunk-internals.png)
+
+#### Repo ve dac CLI
+
+Her `dac` komutunun neyi okuduğu ve neyi değiştirdiği. [Ayrıntı](dac/README.md)
+
+![Repo ve dac CLI](docs/diagrams/03-repo-and-cli.png)
+
+#### CI/CD
+
+Dört workflow ve iki runner. Splunk'a erişen işler yalnızca self-hosted runner'da çalışır. Bugün yalnızca `pr.yml` var. [Ayrıntı](docs/ci_cd.md)
+
+![CI/CD](docs/diagrams/04-ci-cd.png)
+
+#### Test katmanları
+
+Bir kural production'a geçmek için ilk beş katmanı geçer. Altıncısı kör noktaları belgeler, PR'ı bloklamaz. [Ayrıntı](tests/README.md)
+
+![Test katmanları](docs/diagrams/05-test-strategy.png)
+
+#### Bir kuralın yolculuğu
+
+Yazımdan triage'a sekiz adım. False positive çıkarsa bir tuning PR'ı ile döngü baştan başlar. [Ayrıntı](docs/architecture.md#bir-kuralın-yolculuğu)
+
+![Bir kuralın yolculuğu](docs/diagrams/06-rule-journey.png)
+
+#### Canlı akış ve triage
+
+Meşru olaylar sürekli akar, saldırılar yalnızca elle gönderilir. Böylece gürültü ölçülebilir. [Ayrıntı](replay/README.md)
+
+![Canlı akış ve triage](docs/diagrams/07-live-replay-triage.png)
+
+#### AWS kurulumu ve erişim
+
+Splunk'a dışarıdan açık port yok; erişim yalnızca Session Manager tüneliyle. Replay container'ı ve runner henüz kurulmadı. [Ayrıntı](infra/README.md)
+
+![AWS kurulumu ve erişim](docs/diagrams/08-aws-deployment.png)
+
+#### Çıktılar ve coverage
+
+Yalnızca testle doğrulanmış kurallar coverage sayılır. [Ayrıntı](reports/README.md)
+
+![Çıktılar ve coverage](docs/diagrams/09-outputs-reporting.png)
+
+### İsteğe bağlı genişlemeler
+
+#### G1: canlı Windows saldırıları
+
+Atomic Red Team bir VM'de saldırıyı çalıştırır, loglar Splunk'a gider ve aynı kurallar denenir. [Ayrıntı](extensions/README.md#g1-canlı-windows-saldırıları)
+
+![G1: canlı Windows saldırıları](docs/diagrams/10-g1-windows-lab.png)
+
+#### G2 ve G6: CloudTrail toplama
+
+İki AWS hesabı aynı yolu kullanır. Lab hesabında saldırı çalıştırılır, e-ticaret hesabında asla. [Ayrıntı](extensions/README.md#g2-ve-g6-cloudtrail-toplama)
+
+![G2 ve G6: CloudTrail toplama](docs/diagrams/11-g2-g6-cloudtrail.png)
+
+#### G3: staging ve production
+
+Kural önce staging'de test edilir, production'a bir insanın onayıyla geçer. [Ayrıntı](extensions/README.md#g3-staging-ve-production)
+
+![G3: staging ve production](docs/diagrams/12-g3-staging-production.png)
+
+#### G4: otomatik müdahale
+
+A1 alert'i gelince oluşturulan access key lab hesabında otomatik kapatılır. [Ayrıntı](extensions/README.md#g4-otomatik-müdahale)
+
+![G4: otomatik müdahale](docs/diagrams/13-g4-soar-response.png)
