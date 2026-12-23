@@ -1,37 +1,37 @@
-# <Kural adı>
+# <Rule name>
 
 ## Goal
 
-Neyi, neden tespit ediyoruz?
+What does this detect, and why?
 
 ## Categorization
 
-ATT&CK taktiği ve tekniği.
+ATT&CK tactic and technique.
 
 ## Strategy Abstract
 
-Tespit mantığı, bir paragraf.
+How the detection works, in one paragraph.
 
 ## Technical Context
 
-İlgili API veya Windows olayı, alanlar, saldırganın bunu neden yaptığı.
+The API call or Windows event, the fields used, and why an attacker does this.
 
 ## Blind Spots and Assumptions
 
-Kural neye güveniyor, nerede kör?
+What the rule relies on and what it can't see.
 
 ## False Positives
 
-Bilinen meşru senaryolar ve BOTSv3'te ölçülen FP sayısı.
+Known harmless cases, and the number of false positives in BOTSv3.
 
 ## Validation
 
-Kuralı doğrulayan olaylar ve test dosyaları.
+The events and test files that prove the rule works.
 
 ## Priority
 
-Severity'nin gerekçesi.
+Why it has this severity.
 
 ## Response
 
-Alert gelince analistin ilk 5 adımı.
+The first five things an analyst should do.

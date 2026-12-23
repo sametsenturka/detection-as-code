@@ -1,65 +1,58 @@
-# Mimari
+# Architecture
 
-Bu sayfa sistemin parçalarını ve bir olayın loglardan alert'e nasıl geldiğini anlatır. Diyagramlar hedef tasarımı gösterir; hangi parçanın yazıldığını [README](../README.md) takip eder. Diyagramlarda kesik çizgi, isteğe bağlı genişleme (G1–G6) demektir.
+This page follows a log event from its source to an alert. It describes the planned design; the [README](../README.md) says what is built so far. Dashed lines in the diagrams are optional extensions (G1 to G6).
 
-## Genel bakış
+![Data sources on the left, Splunk in the middle, outputs on the right, code underneath](diagrams/00-overview.png)
 
-![Genel bakış: veri kaynakları, Splunk, kod ve otomasyon, çıktılar](diagrams/00-overview.png)
+The code never sits in the path of the data. It talks to Splunk from outside, over the REST API. When an alert turns out to be a false positive, the fix goes back in as a pull request.
 
-Sistem dört katmandan oluşur ve her katman tek bir soruya cevap verir:
+## Data sources
 
-| Katman | Sorusu | Ayrıntı |
+![Data sources flowing into Splunk indexes](diagrams/01-data-sources.png)
+
+The core uses two sources, both taken from BOTSv3.
+
+The dataset itself is from 2018 and never changes. Tests always run on the same events, so results from different days can be compared.
+
+The catch is that scheduled rules look at the last five minutes, and 2018 data never falls in that window. So a small container replays normal BOTSv3 events with today's timestamps. [replay/](../replay/README.md) explains how.
+
+G1, G2 and G6 would add real sources later ([extensions/](../extensions/README.md)). Each source gets its own index, which makes it easy to tell where a result came from.
+
+| Index | Contents | Written by |
 |---|---|---|
-| 1. Veri kaynakları | Loglar nereden geliyor? | [Aşağıda](#veri-kaynakları) |
-| 2. Splunk | Loglar nerede duruyor, kurallar nerede çalışıyor? | [Aşağıda](#splunkın-içi), kurulum: [`infra/`](../infra/README.md) |
-| 3. Kod ve otomasyon | Kurallar nasıl yazılıyor, test ediliyor ve Splunk'a gidiyor? | [`dac/`](../dac/README.md), [CI/CD](ci_cd.md), [`tests/`](../tests/README.md) |
-| 4. Çıktılar | Sistem ne üretiyor? | [`reports/`](../reports/README.md) |
+| `botsv3` | The BOTSv3 dataset | Nobody, it comes pre-indexed |
+| `replay` | Replayed normal events and attacks sent by hand | `dac replay`, over HEC |
+| `dac_alerts` | Rule results | The rules, with `collect` |
+| `lab_windows` (G1) | Sysmon and Event Log from the VM | Universal Forwarder |
+| `lab_aws` (G2) | CloudTrail from the lab account | Splunk Add-on for AWS |
+| `aws_app` (G6) | CloudTrail from the e-commerce account | Splunk Add-on for AWS |
 
-Veri soldan sağa akar. Kod katmanı veri akışının içinde değildir: Splunk'ı dışarıdan, REST API ile yönetir. Triage'da çıkan bir false positive yeni bir PR olarak kod katmanına döner ve döngü kapanır.
+## Inside Splunk
 
-## Veri kaynakları
+![Indexes, macros, rules and alerts inside Splunk](diagrams/02-splunk-internals.png)
 
-![Veri kaynaklarının Splunk index'lerine akışı](diagrams/01-data-sources.png)
+A rule never says `index=botsv3`. It uses a macro such as `` `dac_cloudtrail` ``, and the macro lists the indexes. Adding a source later means changing the macro and leaving the rules alone.
 
-Çekirdekte iki kaynak vardır ve ikisi de BOTSv3'ten türer:
+Everything deployed from this repo goes into one app, `dac_detections`: the rules as saved searches, a `_filter` macro for each rule, and the allowlists.
 
-- **BOTSv3:** 2018 tarihli, hiç değişmeyen veri seti. Testler her seferinde aynı veride çalıştığı için sonuçlar karşılaştırılabilir.
-- **Arka plan akışı:** BOTSv3'ün yalnızca meşru olayları, zamanı bugüne kaydırılarak gönderilir. Zamanlanmış kurallar son 5 dakikaya baktığı için bu akış olmadan hiçbir şey görmezler. Ayrıntısı [`replay/`](../replay/README.md) içinde.
+This setup doesn't have Enterprise Security, so there are no notable events. Rules write their results to the `dac_alerts` index instead. The verdict for each alert (`tp`, `fp` or `benign`) is kept in the `dac_triage` lookup.
 
-G1, G2 ve G6 gerçek kaynaklar ekler ([`extensions/`](../extensions/README.md)). Her kaynak kendi index'ine yazılır, böylece bir sonucun nereden geldiği her zaman bellidir:
+The same rule runs in two situations:
 
-| Index | İçerik | Kim yazar |
+| | In tests | Live |
 |---|---|---|
-| `botsv3` | BOTSv3 veri seti | Önceden indekslenmiş gelir |
-| `replay` | Arka plan akışı ve elle gönderilen saldırılar | `dac replay` (HEC) |
-| `dac_alerts` | Kural sonuçları | Kurallar (`collect`) |
-| `lab_windows` (G1) | Windows VM'in Sysmon ve Event Log kayıtları | Universal Forwarder |
-| `lab_aws` (G2) | Lab hesabının CloudTrail'i | Splunk Add-on for AWS |
-| `aws_app` (G6) | E-ticaret hesabının CloudTrail'i | Splunk Add-on for AWS |
+| When | On a pull request or deploy | Every five minutes |
+| Data | `botsv3`, fixed time range | `replay` and any extension indexes, last five minutes |
+| What it tells me | Whether the rule finds what it should | Whether it works on a live stream, and how noisy it is |
 
-## Splunk'ın içi
+The search doesn't change between the two, only the index and the time range. If a rule passes its tests but finds nothing live, field names, sourcetypes and timestamps are the first things to check.
 
-![Splunk içinde index'ler, macro'lar, kurallar ve alert'ler](diagrams/02-splunk-internals.png)
+## The life of a rule
 
-1. **Index macro'ları** index adlarını kurallardan gizler. Kural `index=botsv3` değil `` `dac_cloudtrail` `` yazar. Yeni bir kaynak eklenince yalnızca macro değişir, kurallar aynı kalır.
-2. **`dac_detections` app'i** repodan deploy edilen her şeyi taşır: kurallar (saved search), kural başına `_filter` macro'ları ve allowlist'ler. Splunk arayüzünden elle kural eklenmez.
-3. **`dac_alerts`** kural sonuçlarını tutar. Enterprise Security olmadığı için "notable event"in karşılığı budur.
-4. **`dac_triage`** analistin kararını tutar: `tp`, `fp` ya da `benign`.
+![Eight steps from writing a rule to triaging its alerts](diagrams/06-rule-journey.png)
 
-Aynı kural iki modda çalışır:
+Blue steps happen in Git and CI, gray ones in Splunk.
 
-| | Test modu | Canlı mod |
-|---|---|---|
-| Ne zaman | PR ve deploy sırasında | Her 5 dakikada bir |
-| Hangi veri | `botsv3`, sabit zaman aralığı | `replay` (ve genişlemelerin index'leri), son 5 dakika |
-| Sorusu | Kural doğru mu? | Kural canlı akışta çalışıyor mu, ne kadar gürültü üretiyor? |
+If triage finds a false positive, the first thing to change is the allowlist or the rule's `_filter` macro, not the search itself. That change goes through the same tests as a new rule, so an allowlist entry that hides a known attack fails the build.
 
-## Bir kuralın yolculuğu
-
-![Bir kuralın yazımdan triage'a kadar sekiz adımı](diagrams/06-rule-journey.png)
-
-Mavi adımlar Git ve CI'da, gri adımlar Splunk'ta geçer. Triage bir false positive bulursa kuralın mantığına değil, önce allowlist'e veya `_filter` macro'suna dokunan bir tuning PR'ı açılır. Bu PR aynı testlerden geçtiği için tuning'in gerçek bir saldırıyı da susturmadığı kontrol edilmiş olur.
-
-## Bütün diyagramlar
-
-Liste ve düzenleme talimatı: [`docs/diagrams/`](diagrams/README.md).
+All the diagrams are listed in [docs/diagrams/](diagrams/README.md).

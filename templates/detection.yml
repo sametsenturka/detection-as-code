@@ -1,8 +1,8 @@
-# Alan adlarını kullandığın contentctl sürümünün şablonuyla karşılaştır.
+# Check the field names against the template of your contentctl version.
 name: ''
 id: '' # python -c "import uuid; print(uuid.uuid4())"
 version: 1
-date: 'YYYY-AA-GG'
+date: 'YYYY-MM-DD'
 author: Samet Senturk
 status: experimental
 type: TTP
@@ -21,5 +21,5 @@ tags:
   security_domain: '' # endpoint | identity | cloud ...
 dac:
   stage: staging # staging | production | deprecated
-  test: tests/<platform>/<kural>/test.yml
-  fp_notes: docs/ADS/<kural>.md#false-positives
+  test: tests/<platform>/<rule>/test.yml
+  fp_notes: docs/ADS/<rule>.md#false-positives

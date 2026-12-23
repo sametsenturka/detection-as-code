@@ -1,18 +1,16 @@
-# Çıktılar ve coverage
+# Reports and coverage
 
-![Rapor girdileri, dac report, Navigator katmanı ve dashboard](../docs/diagrams/09-outputs-reporting.png)
+![Report inputs, dac report, Navigator layer and dashboard](../docs/diagrams/09-outputs-reporting.png)
 
-> **Durum:** Faz 7'de yazılacak. `dac report` çıktıları bu klasöre düşer, dashboard JSON'u `dashboards/` altında durur.
+Planned for phase 7. `dac report` will write its output to this folder. The dashboard JSON goes in `dashboards/`.
 
-**Temel kural:** Bir kuralın var olması coverage değildir. Yalnızca testle doğrulanmış kurallar sayılır.
+A technique counts as covered only if its rule has passed a test. Colors in the ATT&CK Navigator layer:
 
-ATT&CK Navigator katmanındaki renkler:
-
-| Renk | Anlamı |
+| Color | Meaning |
 |---|---|
-| Yeşil | BOTSv3'teki gerçek bir TP ile doğrulandı |
-| Mavi | `attack_data` ya da sentetik bir TP ile doğrulandı |
-| Sarı | Kural var ama doğrulanmadı |
-| Gri | Kural yok |
+| Green | Tested with a real attack from BOTSv3 |
+| Blue | Tested with `attack_data` or a synthetic event |
+| Yellow | There is a rule, but it hasn't been tested |
+| Gray | No rule |
 
-Dashboard ayrıca kural başına alert sayısını, FP oranını, triage bekleyenleri, tuning'in FP sayısını nasıl değiştirdiğini ve bilinen kör noktaları gösterir.
+For each rule, the dashboard also shows the number of alerts, the false positive rate, alerts waiting for triage, false positives before and after tuning, and known gaps.

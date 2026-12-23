@@ -1,1 +1,1 @@
-"""SPL'i REST ile çalıştırır, TP ve FP'leri test.yml ile karşılaştırır. (Faz 4)"""
+"""Run the SPL over REST and compare the results with test.yml. (Phase 4)"""

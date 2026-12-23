@@ -1,12 +1,12 @@
-# Mimari kararlar (ADR)
+# Decision records
 
-Her karar bir sayfa: `NNNN-kisa-ad.md`. Şablon: `templates/adr.md`.
+One page per decision, named `NNNN-short-name.md`. Start from `templates/adr.md`.
 
-Faz 0'da yazılacak ilk dört:
+The first four, due in phase 0:
 
-- [ ] 0001: Neden Splunk?
-- [ ] 0002: Neden BOTSv3?
-- [ ] 0003: Sigma mı, native SPL mi?
-- [ ] 0004: Self-hosted runner nerede çalışacak, neden?
+- [ ] 0001: Why Splunk?
+- [ ] 0002: Why BOTSv3?
+- [ ] 0003: Sigma or native SPL?
+- [ ] 0004: Where does the self-hosted runner run, and why?
 
-Sonraki adaylar: Splunk neden EC2'de, contentctl sürümünün sabitlenmesi, FP eşikleri, T1530 eşlemesi.
+Later candidates: why Splunk is on EC2, pinning the contentctl version, false positive limits, mapping A2 to T1530.

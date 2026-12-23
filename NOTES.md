@@ -1,9 +1,9 @@
-# Notlar
+# Notes
 
-Karşılaştığın sorunları anında yaz. Mülakat hikâyeleri buradan çıkacak.
+Write problems down when they happen. They're useful for interviews later.
 
-## YYYY-AA-GG: başlık
+## YYYY-MM-DD: title
 
-- Ne oldu:
-- Neden (veri, alan çıkarımı, zaman damgası, mantık):
-- Nasıl çözdüm:
+- What happened:
+- Cause (data, field extraction, timestamp, logic):
+- Fix:

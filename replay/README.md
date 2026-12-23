@@ -1,27 +1,30 @@
-# Canlı akış ve triage
+# Replay and triage
 
-![Replay, zamanlanmış kurallar, alert'ler ve triage döngüsü](../docs/diagrams/07-live-replay-triage.png)
+![Replay, scheduled rules, alerts and triage](../docs/diagrams/07-live-replay-triage.png)
 
-> **Durum:** Faz 7'de yazılacak.
+Planned for phase 7.
 
-BOTSv3 2018 tarihli olduğu için "son 5 dakika"ya bakan bir kural onu hiç görmez. Replay, olayların zamanını bugüne kaydırıp Splunk'a gönderir ve kuralların canlı çalışmasını sağlar.
+The scheduled rules only look at the last five minutes, and BOTSv3 is from 2018. Replay takes events from the dataset, shifts their timestamps to now, and sends them to Splunk.
 
-| Dosya | Komut | Ne gönderir |
+| File | Command | Sends |
 |---|---|---|
-| `background_pool.yml` | `dac replay --continuous` | Yalnızca meşru olaylar, dakikada 50–100, sürekli |
-| `attacks.yml` | `dac replay --attack W1` | Bilinen bir saldırı, yalnızca sen isteyince |
+| `background_pool.yml` | `dac replay --continuous` | Normal events only, 50 to 100 a minute, all day |
+| `attacks.yml` | `dac replay --attack W1` | One known attack, when I ask for it |
 
-**Neden ayrı?** Saldırılar da sürekli akışa karışsaydı kurallar her turda aynı alert'i üretir, gürültü ölçülemezdi. Böylece arka plandan gelen her alert bir FP adayı, `--attack` ile gelen her alert beklenen bir TP olur. İkisini `source` alanı ayırır: `dac:replay:background` ve `dac:replay:attack`.
+Attacks stay out of the background stream on purpose. If they were in it, the rules would raise the same alerts on every loop and I couldn't measure noise. This way, an alert on background events is probably a false positive, and an alert after `--attack` is expected. The `source` field tells them apart: `dac:replay:background` or `dac:replay:attack`.
 
-**Zaman kaydırma:** HEC'e giden zaman ile ham olayın içindeki zaman birlikte değişmelidir, yoksa alanlar birbiriyle çelişir.
+The timestamp sent to HEC and the one inside the raw event have to move together, or the fields will contradict each other.
 
-**Hacim:** Bu hız günde yaklaşık 70–150 MB eder ve Splunk Free'nin 500 MB/gün sınırının altında kalır. Sysmon olayları tahminden büyük olabilir, gerçek hacmi ölç.
+At this rate the stream should use about 70 to 150 MB a day. Splunk Free allows 500 MB. That's an estimate based on 1 KB per event, and Sysmon events can be bigger, so the real volume needs measuring.
 
-## Triage döngüsü
+## Triage
 
-1. Alert `dac_alerts`'a düşer.
-2. `dac triage <alert_id> --verdict tp|fp|benign --note "..."` ile etiketlenir.
-3. FP ise allowlist'i veya `_filter` macro'sunu değiştiren bir tuning PR'ı açılır ve PR ilgili `alert_id`'yi anar.
-4. CI, bilinen saldırıların hâlâ yakalandığını kontrol eder; merge ve deploy sonrası kural güncellenir.
+Alerts land in `dac_alerts`. To record a verdict:
 
-**Sınırı:** Bu akış gerçek bir ortamdaki değişimi (yeni yazılım, yeni kullanıcı) taklit etmez. Gerçek ve değişen veri G6'dan gelir.
+```bash
+dac triage <alert_id> --verdict fp --note "software deployment script"
+```
+
+The verdict can be `tp`, `fp` or `benign`. A false positive leads to a pull request that changes the allowlist or the `_filter` macro and mentions the `alert_id`. CI then checks that the known attacks are still caught.
+
+A replayed stream repeats itself. It won't show new software, new users or changing habits. G6 is meant to cover that with real data.

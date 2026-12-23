@@ -1,1 +1,1 @@
-"""Alert kararlarını dac_triage lookup'ına yazar. (Faz 7)"""
+"""Write alert verdicts to the dac_triage lookup. (Phase 7)"""

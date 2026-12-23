@@ -19,5 +19,5 @@ dac = "dac.cli:main"
 packages = ["dac"]
 
 [tool.pytest.ini_options]
-# dac/test_runner.py bir test dosyası değil; pytest yalnızca unit_tests'e bakar.
+# dac/test_runner.py is not a test file, so pytest only looks in unit_tests.
 testpaths = ["unit_tests"]

@@ -1,1 +1,1 @@
-"""Sigma'dan SPL'e çeviri: pySigma Splunk backend. (Faz 3)"""
+"""Convert Sigma to SPL with the pySigma Splunk backend. (Phase 3)"""

@@ -1,6 +1,6 @@
-# Veri envanteri
+# Data inventory
 
-Faz 2'de doldurulacak.
+To be filled in during phase 2.
 
-| Sourcetype | Platform | Host / kanal | Event ID | Zaman aralığı | Ortalama olay boyutu |
+| Sourcetype | Platform | Host / channel | Event ID | Time range | Average event size |
 |---|---|---|---|---|---|

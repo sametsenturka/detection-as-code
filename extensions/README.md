@@ -1,53 +1,50 @@
-# Genişlemeler (isteğe bağlı)
+# Extensions
 
-Çekirdek bittikten sonra eklenir ve birbirinden bağımsızdır. Hiçbiri henüz kurulmadı.
+Optional work for after the core is done. They can be added in any order. None of them exist yet.
 
-| # | Genişleme | Ne kazandırır |
+| # | What | Why |
 |---|---|---|
-| G1 | [Atomic Red Team ile Windows](#g1-canlı-windows-saldırıları) | Gerçek saldırı telemetrisi |
-| G2 | [Stratus Red Team ile AWS](#g2-ve-g6-cloudtrail-toplama) | Gerçek CloudTrail ve gecikmesi |
-| G3 | [Staging ve production](#g3-staging-ve-production) | Ortam ayrımı ve onaylı geçiş |
-| G4 | [Otomatik müdahale](#g4-otomatik-müdahale) | Tespitten aksiyona geçiş |
-| G5 | Mentörden PR review'u | Gerçek ekip dinamiği ([kural yolculuğundaki](../docs/architecture.md#bir-kuralın-yolculuğu) merge adımı) |
-| G6 | [E-ticaret hesabının CloudTrail'i](#g2-ve-g6-cloudtrail-toplama) | Gerçek ve değişen meşru veri |
+| G1 | [Windows attacks in a VM](#g1-windows-attacks-in-a-vm) | Test the Windows rules on real attack logs |
+| G2 | [AWS attacks in a lab account](#g2-and-g6-cloudtrail-from-real-accounts) | Test the AWS rules on real CloudTrail |
+| G3 | [Staging and production](#g3-staging-and-production) | Try a rule somewhere safe first |
+| G4 | [Automated response](#g4-automated-response) | Act on an alert without waiting for a person |
+| G5 | Pull request reviews from a mentor | Get a second opinion on the rules |
+| G6 | [CloudTrail from an e-commerce app](#g2-and-g6-cloudtrail-from-real-accounts) | See how noisy the AWS rules are on real activity |
 
-## G1: canlı Windows saldırıları
+## G1: Windows attacks in a VM
 
-![Atomic Red Team, Sysmon ve Splunk arasındaki akış](../docs/diagrams/10-g1-windows-lab.png)
+![Atomic Red Team, Sysmon and Splunk](../docs/diagrams/10-g1-windows-lab.png)
 
-Atomic Red Team saldırıyı VM'de çalıştırır, Sysmon ve Event Log kaydeder, Universal Forwarder Splunk'a gönderir. W1–W3 kuralları değişmez; yalnızca `` `dac_sysmon` `` macro'suna `lab_windows` eklenir.
+Atomic Red Team runs the attack in a VM. Sysmon and the Windows Event Log record it, and the Universal Forwarder sends the logs to Splunk. Rules W1 to W3 stay the same. Only the `` `dac_sysmon` `` macro changes, to include `lab_windows`.
 
-- Testler **yalnızca VM'de** çalışır, asla kişisel bilgisayarda. Her testten sonra `-Cleanup` ya da snapshot'a dönüş.
-- Defender'ın durdurduğu test tespit sayılmaz, `blocked_by_av` olarak raporlanır.
-- **Açık nokta:** Splunk EC2'de ve dışarıya kapalı olduğu için 9997 bağlantısı SSM tüneliyle çizildi. Bu yol henüz denenmedi.
+Run the tests in the VM only, never on a personal computer, and clean up or restore the snapshot after each one. If Defender blocks a test, record it as `blocked_by_av`, not as detected.
 
-## G2 ve G6: CloudTrail toplama
+Splunk accepts no inbound connections, so the diagram sends port 9997 through an SSM tunnel. I haven't tried that yet.
 
-![İki AWS hesabından Splunk'a CloudTrail toplama](../docs/diagrams/11-g2-g6-cloudtrail.png)
+## G2 and G6: CloudTrail from real accounts
 
-İki hesap aynı yolu kullanır: CloudTrail logu S3'e yazar, S3 SQS'e haber verir, Splunk Add-on for AWS kuyruğu dinleyip dosyayı alır. Bağlantıyı Splunk başlattığı için dışarıya port açmak gerekmez.
+![CloudTrail from two AWS accounts into Splunk](../docs/diagrams/11-g2-g6-cloudtrail.png)
 
-| | G2: lab hesabı | G6: e-ticaret hesabı |
-|---|---|---|
-| Amaç | Saldırı üretmek (TP kaynağı) | Gerçek meşru veri (FP kaynağı) |
-| Saldırı çalıştırılır mı? | Evet, Stratus Red Team ile | **Asla** |
-| Index | `lab_aws` | `aws_app` |
-| Önce yapılacak | Bütçe alarmı | Gizlilik kontrolü |
+Both accounts are connected the same way. CloudTrail writes to an S3 bucket, S3 puts a message on an SQS queue, and the Splunk Add-on for AWS polls the queue and downloads the file. Splunk opens the connection, so no inbound port is needed.
 
-- Splunk'ın IAM kimliği yalnızca ilgili kuyruğu ve bucket'ı okuyabilir.
-- G6'dan gelen hiçbir olay sanitize edilmeden bu public repoya girmez.
-- Her Stratus testinden sonra `stratus cleanup`, ardından `stratus status`.
+G2 is a separate, empty account where Stratus Red Team runs attacks. Set up the budget alarm before anything else. After each test, run `stratus cleanup` and check `stratus status` for leftovers.
 
-## G3: staging ve production
+G6 is the account behind a real e-commerce app. It only provides normal activity, and attacks are never run there. Its logs contain real account IDs, IP addresses and user names, so nothing from it goes into this repo without being sanitized.
 
-![Staging, onay adımı ve production](../docs/diagrams/12-g3-staging-production.png)
+In both accounts, Splunk's IAM identity can read that one queue and that one bucket and nothing else.
 
-Kural önce staging Splunk'ına gider ve orada entegrasyon testinden geçer. Production'a geçiş, GitHub Environment üzerinden bir insanın onayını bekler. `staging` kuralları yalnızca staging'e, `production` kuralları ikisine birden gider. İki Splunk da aynı veriyi alır; RAM ihtiyacı yaklaşık iki katına çıkar.
+## G3: staging and production
 
-## G4: otomatik müdahale
+![Staging, approval and production](../docs/diagrams/12-g3-staging-production.png)
 
-![A1 alert'inden access key'in kapatılmasına kadar akış](../docs/diagrams/13-g4-soar-response.png)
+This adds a second Splunk container. A rule goes to staging first and has to pass the integration test there. Someone then approves the production deploy through a GitHub Environment.
 
-A1 alert'i geldiğinde `dac respond` oluşturulan access key'i devre dışı bırakır ve yaptığını `dac_alerts`'a geri yazar. Splunk Free'de alert action olmadığı için komut alert'leri kendisi sorgular. `dac respond` henüz CLI'da tanımlı değil, bu genişlemeyle eklenecek.
+Rules marked `staging` only go to staging. Rules marked `production` go to both. Both containers get the same data, and the setup needs roughly twice the memory.
 
-**Yalnızca G2'deki lab hesabında çalışır.** Yanlış bir alert meşru bir anahtarı da kapatabilir; sahada bu yüzden genellikle önce bir onay adımı olur.
+## G4: automated response
+
+![From an A1 alert to a disabled access key](../docs/diagrams/13-g4-soar-response.png)
+
+When rule A1 fires, `dac respond` disables the new access key and writes a record of it to `dac_alerts`. Splunk Free has no alert actions, so the command has to query for new alerts on a schedule. `dac respond` isn't in the CLI yet.
+
+It only runs against the G2 lab account. A false positive here would disable a key someone needs, which is why a real SOC would usually ask for approval first.

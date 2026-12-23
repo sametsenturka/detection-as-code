@@ -1,21 +1,21 @@
-# dac CLI
+# dac
 
-![Repo klasörleri, dac komutları ve hedefleri](../docs/diagrams/03-repo-and-cli.png)
+![Repo folders, dac commands and their targets](../docs/diagrams/03-repo-and-cli.png)
 
-Soldan sağa oku: komut neyi okur, ne yapar, neyi değiştirir. İki CI runner'ı da aynı aracı çalıştırır; workflow dosyaları yalnızca hangi komutun hangi sırayla çalışacağını söyler.
+`dac` is the command-line tool that both CI runners use. The workflow files only decide which commands run and in what order.
 
-> **Durum:** komutlar tanımlı ama içleri boş. Yazılmamış bir komut `2` ile çıkar, böylece CI'da "geçti" gibi görünmez.
+None of the commands are written yet. Until one is, it exits with code 2, so an empty command can't pass in CI.
 
-| Komut | Görevi | Faz |
+| Command | Does | Phase |
 |---|---|---|
-| `dac validate` | Kural şeması, ATT&CK ID ve ADS başlıklarını kontrol eder | 3 |
-| `dac convert` | Sigma kurallarını SPL'e çevirir | 3 |
-| `dac fixtures` | BOTSv3 olaylarını fixture olarak dışa aktarır | 3 |
-| `dac test` | Kuralları test eder: unit, evasion, botsv3, integration | 4 |
-| `dac deploy` | Repodaki kuralları Splunk'a yazar | 5 |
-| `dac drift` | Splunk ile repo arasındaki farkı raporlar | 5 |
-| `dac replay` | Olayları HEC ile `replay` index'ine gönderir | 7 |
-| `dac triage` | Bir alert'i `tp`, `fp` ya da `benign` olarak etiketler | 7 |
-| `dac report` | Coverage raporu ve Navigator katmanı üretir | 7 |
+| `dac validate` | Checks the rule schema, ATT&CK ID and ADS headings | 3 |
+| `dac convert` | Converts Sigma rules to SPL | 3 |
+| `dac fixtures` | Exports BOTSv3 events as test data | 3 |
+| `dac test` | Runs the rule tests: unit, evasion, botsv3, integration | 4 |
+| `dac deploy` | Writes the rules in the repo to Splunk | 5 |
+| `dac drift` | Reports differences between Splunk and the repo | 5 |
+| `dac replay` | Sends events to the `replay` index over HEC | 7 |
+| `dac triage` | Marks an alert as `tp`, `fp` or `benign` | 7 |
+| `dac report` | Builds the coverage report and Navigator layer | 7 |
 
-`dac`'ın kendi testleri [`unit_tests/`](../unit_tests/) altındadır. Tespitleri test eden araç test edilmezse sonuçlarına da güvenilemez.
+Tests for the tool itself are in [unit_tests/](../unit_tests/).

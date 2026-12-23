@@ -1,1 +1,1 @@
-"""Splunk'taki durumu repo ile karşılaştırır, farkı ezmeden raporlar. (Faz 5)"""
+"""Compare Splunk with the repo and report differences without overwriting them. (Phase 5)"""

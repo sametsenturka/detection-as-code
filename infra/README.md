@@ -1,21 +1,18 @@
-# Altyapı
+# Infrastructure
 
-![AWS kurulumu ve Splunk'a erişim](../docs/diagrams/08-aws-deployment.png)
+![AWS setup and access to Splunk](../docs/diagrams/08-aws-deployment.png)
 
-Splunk, Docker'da (`splunk/splunk`) bir EC2 makinesinde çalışır. Makineye dışarıdan gelen port açık değildir; erişim SSM port yönlendirmesiyledir ve web arayüzü `http://localhost:18000` adresinde açılır. Case'teki plan Splunk'ı yerel makinede çalıştırmaktı; bu değişikliği bir ADR'de gerekçelendir.
+Splunk runs in Docker (`splunk/splunk`) on an EC2 instance. The original plan was to run it locally; the move to EC2 still needs a decision record.
 
-`dac` için ayrıca yönetim portu (8089) ve HEC portu (8088) yönlendirilmelidir.
+The security group has no inbound rules. To open Splunk, forward its web port through SSM Session Manager and go to `http://localhost:18000`. `dac` will also need the management port (8089) and the HEC port (8088) forwarded.
 
-## Diyagramı okumak
+Splunk's ports should only be bound to `127.0.0.1` on the instance. Splunk Free has no login, so an exposed port would give anyone admin access.
 
-- **Giriş yok:** Security group'ta gelen bağlantı kuralı bulunmaz. Tasarım gereği Splunk'ın portları da yalnızca makinenin kendi `127.0.0.1` adresine bağlanır. Splunk Free'de login olmadığı için bu kritik: dışarı açılan bir Free Splunk, parolasız bir admin arayüzü demektir.
-- **Tek yol Session Manager:** Tarayıcı bilgisayarda `localhost`'a bağlanır, SSM bunu makineye taşır.
-- **Maliyet:** Makine her gece 00:00'da (İstanbul) otomatik durur ve aylık 20 USD'lik bütçe alarmı vardır.
-- **Parola** repoda değil, Parameter Store'da durur.
+The instance stops every night at 00:00 Istanbul time, and there is a budget alert at 20 USD a month. The admin password is in Parameter Store.
 
-Henüz kurulmayanlar: replay container'ı ve self-hosted runner. Runner diyagramda kişisel bilgisayarda ve aynı tünelin arkasında çizildi; bu bir varsayımdır, kararı [ADR 0004](../docs/decisions/README.md) verecek.
+The replay container and the self-hosted runner aren't set up yet. The diagram puts the runner on my own computer, behind the same tunnel, but that isn't decided. It will be settled in [decision 0004](../docs/decisions/README.md).
 
-## Faz 1'de eklenecekler
+## Still to add in phase 1
 
-- `docker-compose.yml`: Splunk (sürüm sabit) ve replay servisi
-- `splunk/`: `indexes.conf`, `dac_detections` app iskeleti, eklenti listesi
+- `docker-compose.yml` with a pinned Splunk version and the replay service
+- `splunk/` with `indexes.conf`, the `dac_detections` app skeleton and the list of add-ons

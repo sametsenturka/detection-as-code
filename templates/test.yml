@@ -1,5 +1,5 @@
-# Taslak format. Kesin hali Faz 4'te test runner yazılırken belirlenir.
-rule: detections/<platform>/<kural>.yml
+# Draft format. It will be settled in phase 4, with the test runner.
+rule: detections/<platform>/<rule>.yml
 time_range:
   earliest: '0'
   latest: now
@@ -8,6 +8,6 @@ true_positives:
   file: tp_botsv3.json
 false_positives:
   file: fp_botsv3.json
-  max_count: 0 # BOTSv3'teki gerçek hacmi görünce güncelle, ADR'de gerekçelendir
+  max_count: 0 # update after measuring BOTSv3, and explain the limit in an ADR
 evasion:
   file: evasion.json

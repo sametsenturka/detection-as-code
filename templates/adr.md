@@ -1,12 +1,12 @@
-# NNNN: <Karar>
+# NNNN: <Decision>
 
-- Tarih: YYYY-AA-GG
-- Durum: taslak | kabul edildi | yerine NNNN geçti
+- Date: YYYY-MM-DD
+- Status: draft | accepted | replaced by NNNN
 
-## Bağlam
+## Context
 
-## Karar
+## Decision
 
-## Değerlendirilen alternatifler
+## Alternatives considered
 
-## Sonuçlar ve riskler
+## Consequences and risks

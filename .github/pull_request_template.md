@@ -1,8 +1,8 @@
-## Ne değişti ve neden?
+## What changed and why?
 
-## Kural değişikliği ise
+## For rule changes
 
-- [ ] ADS dokümanı eklendi veya güncellendi
-- [ ] TP, FP ve evasion fixture'ları var
-- [ ] FP sayısı (önce / sonra):
-- [ ] Tuning ise ilgili `alert_id`:
+- [ ] ADS document added or updated
+- [ ] TP, FP and evasion samples included
+- [ ] False positives (before / after):
+- [ ] For tuning, the related `alert_id`:

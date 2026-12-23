@@ -1,1 +1,1 @@
-"""Coverage raporu ve ATT&CK Navigator katmanı. (Faz 7)"""
+"""Coverage report and ATT&CK Navigator layer. (Phase 7)"""

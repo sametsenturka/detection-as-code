@@ -1,25 +1,30 @@
 # CI/CD
 
-![Dört workflow ve çalıştıkları runner'lar](diagrams/04-ci-cd.png)
+![The four workflows and the runners they use](diagrams/04-ci-cd.png)
 
-Diyagram hedef tasarımdır. Bugün yalnızca `pr.yml` var ve YAML lint ile pytest çalıştırıyor. Diğerleri Faz 3–5'te eklenecek.
+This is the plan. Today there is only `pr.yml`, and it runs yamllint and pytest. The rest arrives in phases 3 to 5.
 
-## Neden iki runner?
+## Two runners
 
-- **GitHub-hosted runner** GitHub'ın bulutundadır ve bizim Splunk'ı göremez. Splunk gerektirmeyen işleri yapar; unit testler için geçici bir Splunk container'ı açar.
-- **Self-hosted runner** Splunk'a `localhost` üzerinden erişir. BOTSv3 testi, deploy, drift ve rapor onun işidir. Repo public olduğu için fork PR'larında asla çalışmaz, yoksa bir yabancının kodu bu makinede çalışabilirdi.
+GitHub's own runners can't reach my Splunk, so they get the work that doesn't need it: linting, validation, and unit tests against a throwaway Splunk container.
 
-## Workflow'lar
+Anything that needs the real Splunk runs on a self-hosted runner: BOTSv3 tests, deployment, drift checks and reports. The repo is public, so those jobs must never run for pull requests from forks. Otherwise anyone could run code on that machine.
 
-| Workflow | Tetikleyici | Ne yapar |
+## Workflows
+
+| Workflow | Runs | Does |
 |---|---|---|
-| `pr.yml` | Her PR | Kuralı statik olarak ve fixture'larla test eder, sonucu PR'a yazar |
-| `botsv3.yml` | Elle, merge'den önce | Kuralı tam veri setinde çalıştırır, sonucu PR'a yazar |
-| `deploy.yml` | `main`'e push | Tekrar test eder, deploy eder, bir saldırı gönderip alert'in geldiğini kontrol eder |
-| `hygiene.yml` | Her gün | Drift'i ve veri kaynaklarını kontrol eder, rapor üretir |
+| `pr.yml` | On every pull request | Validates the rule, tests it on sample events, comments on the PR |
+| `botsv3.yml` | By hand, before merging | Runs the rule on the full dataset and comments on the PR |
+| `deploy.yml` | On push to `main` | Tests again, deploys, replays an attack and checks that the alert shows up |
+| `hygiene.yml` | Daily | Checks for drift and missing data, then builds the report |
 
-## İlkeler
+## Deploying and rolling back
 
-- **Deploy deklaratiftir:** "Şu kuralı ekle" değil, "repo neyse Splunk da o olsun". Bu yüzden rollback bir `git revert`'tir.
-- **Drift ezilmez, raporlanır:** Arayüzden yapılan bir değişiklik acil bir müdahale olabilir; kararı insan verir.
-- **Yetki dardır:** Runner `admin` parolası değil, yalnızca `dac_detections` app'ini yönetebilen bir token kullanır. HEC token'ı yalnızca `replay` index'ine yazar. Token'lar repoda durmaz.
+A deploy makes the `dac_detections` app match the repo. To undo a bad rule, revert the commit and the next deploy restores the old version.
+
+If someone edits a rule in the Splunk UI, the daily job reports it but doesn't overwrite it. It might have been an emergency fix, so a person should decide what to do with it.
+
+## Credentials
+
+The runner logs in with a token that can only manage the `dac_detections` app and search the indexes it needs. It never uses the admin password. The HEC token can only write to the `replay` index. Neither one is stored in the repo.

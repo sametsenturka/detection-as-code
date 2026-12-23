@@ -5,12 +5,12 @@ __pycache__/
 build/
 dist/
 
-# Sırlar
+# Secrets
 .env
 *.pem
 *.key
 
-# BOTSv3 verisi ve eklentiler repoya girmez
+# BOTSv3 data and add-ons stay out of the repo
 *.tgz
 *.tar.gz
 *.spl

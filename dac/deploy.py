@@ -1,1 +1,1 @@
-"""Saved search, macro ve lookup'ları REST ile dac_detections app'ine yazar. (Faz 5)"""
+"""Write saved searches, macros and lookups to the dac_detections app over REST. (Phase 5)"""

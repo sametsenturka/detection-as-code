@@ -1,3 +1,3 @@
-# Lab ile saha arasındaki farklar
+# Lab vs. a real SOC
 
-Yazılacak (Faz 8). Başlıklar: canlı veri, alarm sonrası süreç, ölçek ve maliyet, ortamlar, kapsam, ekip.
+To be written in phase 8. Topics: live data, what happens after an alert, scale and cost, environments, scope, team.

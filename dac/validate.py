@@ -1,1 +1,1 @@
-"""Statik kontroller: YAML şeması, dac bloğu, ATT&CK ID, benzersiz ID, ADS başlıkları. (Faz 3)"""
+"""Static checks: YAML schema, dac block, ATT&CK ID, unique ID, ADS headings. (Phase 3)"""

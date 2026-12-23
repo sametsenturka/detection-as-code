@@ -1,70 +1,31 @@
 # Hybrid Detection-as-Code
 
-Windows ve AWS için tek bir Detection-as-Code sistemi: kurallar Git'te durur, review'dan geçer, otomatik test edilir ve Splunk'a kodla deploy edilir. Veri kaynağı Splunk'ın BOTSv3 veri setidir.
+Six Splunk detections for Windows and AWS, managed like code. Rules live in this repo, go through a pull request, get tested against data, and are deployed to Splunk by a script. Nobody edits them in the Splunk UI. The test data is Splunk's public BOTSv3 dataset.
 
-> **Durum:** iskelet. Henüz yazılmış kural yok; `dac` komutları tanımlı ama içleri boş.
+This is still a skeleton. No rules are written yet, and the `dac` commands exist but don't do anything.
 
-## Mimari
+## Architecture
 
-![Genel bakış: veri kaynakları, Splunk, kod ve otomasyon, çıktılar](docs/diagrams/00-overview.png)
+![Data sources on the left, Splunk in the middle, outputs on the right, code underneath](docs/diagrams/00-overview.png)
 
-Loglar soldan Splunk'a girer, kurallar orada çalışır, sağda alert ve raporlar çıkar. Kurallar Splunk'a elle değil, alttaki kod katmanından gider. Kesik çizgili kutular isteğe bağlı genişlemelerdir. Diyagram hedef tasarımı gösterir.
+Logs come in from the left, the rules run inside Splunk, and alerts and reports come out on the right. The code at the bottom deploys the rules and runs the tests. Dashed boxes are extensions I may add after the core works. The diagrams show the planned design, so not everything in them exists yet.
 
-| Merak ettiğin | Sayfa |
-|---|---|
-| Parçalar ve veri akışı | [Mimari](docs/architecture.md) |
-| Splunk nerede çalışıyor, nasıl erişiliyor? | [Altyapı](infra/README.md) |
-| Kurallar nasıl test ediliyor? | [Testler](tests/README.md) |
-| PR'dan Splunk'a nasıl gidiyor? | [CI/CD](docs/ci_cd.md) |
-| `dac` komutları ne yapıyor? | [dac CLI](dac/README.md) |
-| Canlı akış ve triage | [Replay](replay/README.md) |
-| Coverage nasıl ölçülüyor? | [Raporlar](reports/README.md) |
-| Çekirdekten sonra ne var? | [Genişlemeler](extensions/README.md) |
-| Bütün diyagramlar | [Bu sayfada, aşağıda](#diyagramlar) |
+[docs/architecture.md](docs/architecture.md) goes through the parts in more detail, and the rest of the diagrams are [further down this page](#diagrams).
 
-## Tespit backlog'u
+## Rules
 
-| # | Dosya adı | ATT&CK | Durum |
+| # | File | ATT&CK | Status |
 |---|---|---|---|
-| W1 | `windows/suspicious_powershell_encoded_command` | T1059.001 | Yapılacak |
-| W2 | `windows/lsass_access_suspicious_mask` | T1003.001 | Yapılacak |
-| W3 | `windows/windows_new_service_installed` | T1543.003 | Yapılacak |
-| A1 | `cloud/aws_iam_access_key_created_for_other_user` | T1098.001 | Yapılacak |
-| A2 | `cloud/aws_s3_bucket_exposed` | T1530 | Yapılacak |
-| A3 | `cloud/aws_cloudtrail_logging_disabled` | T1562.008 | Yapılacak |
+| W1 | `windows/suspicious_powershell_encoded_command` | T1059.001 | To do |
+| W2 | `windows/lsass_access_suspicious_mask` | T1003.001 | To do |
+| W3 | `windows/windows_new_service_installed` | T1543.003 | To do |
+| A1 | `cloud/aws_iam_access_key_created_for_other_user` | T1098.001 | To do |
+| A2 | `cloud/aws_s3_bucket_exposed` | T1530 | To do |
+| A3 | `cloud/aws_cloudtrail_logging_disabled` | T1562.008 | To do |
 
-Önce Windows kuralları uçtan uca bitirilir, sonra AWS'ye geçilir.
+The Windows rules come first. AWS starts once those three work from pull request to alert.
 
-## Klasörler
-
-| Klasör | İçerik |
-|---|---|
-| `detections/` | Kurallar (security_content YAML), platforma göre |
-| `sigma/` | Sigma kaynağı olan kurallar |
-| `macros/` | Index macro'ları ve kural başına `_filter` macro'ları |
-| `lookups/` | Allowlist'ler: kim, neden, ne zamana kadar |
-| `tests/` | Kural başına `test.yml` ve fixture'lar |
-| `replay/` | Arka plan akışı ve saldırı setleri |
-| `docs/` | ADS dokümanları, ADR'ler, mimari, lab ile saha farkları |
-| `dac/` | Python CLI |
-| `unit_tests/` | `dac`'ın kendi testleri (pytest) |
-| `infra/` | Splunk kurulumu |
-| `extensions/` | İsteğe bağlı genişlemeler (G1–G6) |
-| `dashboards/`, `reports/` | Dashboard JSON'u ve üretilen raporlar |
-
-## Yeni kural eklemek
-
-Bir kural, aynı adı taşıyan üç yerden oluşur. Şablonları kopyala:
-
-| Şablon | Hedef |
-|---|---|
-| `templates/detection.yml` | `detections/<platform>/<kural>.yml` |
-| `templates/test.yml` | `tests/<platform>/<kural>/test.yml` |
-| `templates/ads.md` | `docs/ADS/<kural>.md` |
-
-Sonra yeni bir branch'te PR aç.
-
-## Kurulum
+## Setup
 
 ```bash
 python -m venv .venv
@@ -74,105 +35,119 @@ dac --help
 pytest
 ```
 
+Splunk itself is covered in [infra/](infra/README.md).
+
+## Folders
+
+| Folder | What's in it |
+|---|---|
+| `detections/` | Rules in the security_content YAML format, by platform |
+| `sigma/` | Sigma source for the rules that have one |
+| `macros/` | Index macros and one `_filter` macro per rule |
+| `lookups/` | Allowlists, with who added each entry, why, and until when |
+| [`tests/`](tests/README.md) | `test.yml` and sample events for each rule |
+| [`replay/`](replay/README.md) | Events that get replayed into Splunk |
+| `docs/` | ADS documents, decision records, architecture |
+| [`dac/`](dac/README.md) | The Python CLI |
+| `unit_tests/` | Tests for the CLI itself |
+| [`infra/`](infra/README.md) | Splunk setup |
+| [`extensions/`](extensions/README.md) | Optional work, G1 to G6 |
+| `dashboards/`, [`reports/`](reports/README.md) | Dashboard JSON and generated reports |
+
+## Adding a rule
+
+Copy these three templates, using the same rule name for each, and open a pull request from a new branch.
+
+| Template | Copy to |
+|---|---|
+| `templates/detection.yml` | `detections/<platform>/<rule>.yml` |
+| `templates/test.yml` | `tests/<platform>/<rule>/test.yml` |
+| `templates/ads.md` | `docs/ADS/<rule>.md` |
+
+Don't commit passwords, tokens or real account data. Local values go in `.env` (see `.env.example`). Events from a real AWS account have to be sanitized before they can be used as test data.
+
 ## CI
 
-`pr.yml` her PR'da ve `main`'e push'ta YAML lint ile pytest çalıştırır. Aşağıdakiler ilgili fazda eklenecek ([tasarımı](docs/ci_cd.md)):
+Right now `pr.yml` runs yamllint and pytest on pull requests and on pushes to `main`. Rule validation, BOTSv3 tests and deployment are planned in [docs/ci_cd.md](docs/ci_cd.md).
 
-| Workflow | Faz | Runner |
-|---|---|---|
-| `pr.yml`'ye `dac validate`, `contentctl validate` | 3 | GitHub-hosted |
-| `botsv3.yml` | 4 | Self-hosted |
-| `deploy.yml`, `hygiene.yml` | 5 | Self-hosted |
+## Diagrams
 
-Self-hosted işler fork PR'larında asla çalıştırılmaz.
+The editable source is in [docs/diagrams/](docs/diagrams/README.md).
 
-## Kurallar
+### Data sources
 
-- Parola, token ve gerçek hesap bilgisi repoya girmez. Yerel değerler `.env` dosyasında durur (`.env.example`'a bak).
-- Gerçek bir AWS hesabından alınan olay, sanitize edilmeden fixture olamaz.
+Where the logs come from and which index they end up in. [More](docs/architecture.md#data-sources)
 
-## Diyagramlar
+![Data sources flowing into Splunk indexes](docs/diagrams/01-data-sources.png)
 
-Genel bakış [yukarıda](#mimari). Diyagramlar hedef tasarımı gösterir; kesik çizgi isteğe bağlı genişleme demektir. Düzenlenebilir kaynak: [`docs/diagrams/`](docs/diagrams/README.md).
+### Inside Splunk
 
-### Çekirdek
+Rules read from macros instead of naming an index, and write their results to `dac_alerts`. [More](docs/architecture.md#inside-splunk)
 
-#### Veri kaynakları
+![Indexes, macros, rules and alerts inside Splunk](docs/diagrams/02-splunk-internals.png)
 
-Logların nereden geldiği ve hangi index'e yazıldığı. Her kaynağın kendi index'i var, böylece bir sonucun nereden geldiği hep bellidir. [Ayrıntı](docs/architecture.md#veri-kaynakları)
+### Repository and CLI
 
-![Veri kaynakları](docs/diagrams/01-data-sources.png)
+What each `dac` command reads and what it changes. [More](dac/README.md)
 
-#### Splunk'ın içi
+![Repo folders, dac commands and their targets](docs/diagrams/03-repo-and-cli.png)
 
-Index macro'ları index adlarını kurallardan gizler, kurallar `dac_detections` app'inde çalışır, sonuçlar `dac_alerts`'a yazılır. [Ayrıntı](docs/architecture.md#splunkın-içi)
+### CI/CD
 
-![Splunk'ın içi](docs/diagrams/02-splunk-internals.png)
+Four workflows on two runners. Only `pr.yml` exists today. [More](docs/ci_cd.md)
 
-#### Repo ve dac CLI
+![The four workflows and the runners they use](docs/diagrams/04-ci-cd.png)
 
-Her `dac` komutunun neyi okuduğu ve neyi değiştirdiği. [Ayrıntı](dac/README.md)
+### Tests
 
-![Repo ve dac CLI](docs/diagrams/03-repo-and-cli.png)
+The checks a rule has to pass before it goes to production. [More](tests/README.md)
 
-#### CI/CD
+![Six test layers and the rule statuses](docs/diagrams/05-test-strategy.png)
 
-Dört workflow ve iki runner. Splunk'a erişen işler yalnızca self-hosted runner'da çalışır. Bugün yalnızca `pr.yml` var. [Ayrıntı](docs/ci_cd.md)
+### The life of a rule
 
-![CI/CD](docs/diagrams/04-ci-cd.png)
+From the first draft to triage, and back again if it turns out to be noisy. [More](docs/architecture.md#the-life-of-a-rule)
 
-#### Test katmanları
+![Eight steps from writing a rule to triaging its alerts](docs/diagrams/06-rule-journey.png)
 
-Bir kural production'a geçmek için ilk beş katmanı geçer. Altıncısı kör noktaları belgeler, PR'ı bloklamaz. [Ayrıntı](tests/README.md)
+### Live events and triage
 
-![Test katmanları](docs/diagrams/05-test-strategy.png)
+Normal events are replayed all day. Attacks are only sent by hand. [More](replay/README.md)
 
-#### Bir kuralın yolculuğu
+![Replay, scheduled rules, alerts and triage](docs/diagrams/07-live-replay-triage.png)
 
-Yazımdan triage'a sekiz adım. False positive çıkarsa bir tuning PR'ı ile döngü baştan başlar. [Ayrıntı](docs/architecture.md#bir-kuralın-yolculuğu)
+### AWS setup
 
-![Bir kuralın yolculuğu](docs/diagrams/06-rule-journey.png)
+Splunk runs on EC2 with no inbound ports, so access goes through Session Manager. The replay container and the runner aren't set up yet. [More](infra/README.md)
 
-#### Canlı akış ve triage
+![AWS setup and access to Splunk](docs/diagrams/08-aws-deployment.png)
 
-Meşru olaylar sürekli akar, saldırılar yalnızca elle gönderilir. Böylece gürültü ölçülebilir. [Ayrıntı](replay/README.md)
+### Reports and coverage
 
-![Canlı akış ve triage](docs/diagrams/07-live-replay-triage.png)
+What goes into the coverage report and what comes out. [More](reports/README.md)
 
-#### AWS kurulumu ve erişim
+![Report inputs, dac report, Navigator layer and dashboard](docs/diagrams/09-outputs-reporting.png)
 
-Splunk'a dışarıdan açık port yok; erişim yalnızca Session Manager tüneliyle. Replay container'ı ve runner henüz kurulmadı. [Ayrıntı](infra/README.md)
+### G1: Windows attacks in a VM
 
-![AWS kurulumu ve erişim](docs/diagrams/08-aws-deployment.png)
+Atomic Red Team runs an attack in a VM and the same Windows rules have to catch it. [More](extensions/README.md#g1-windows-attacks-in-a-vm)
 
-#### Çıktılar ve coverage
+![Atomic Red Team, Sysmon and Splunk](docs/diagrams/10-g1-windows-lab.png)
 
-Yalnızca testle doğrulanmış kurallar coverage sayılır. [Ayrıntı](reports/README.md)
+### G2 and G6: CloudTrail from real accounts
 
-![Çıktılar ve coverage](docs/diagrams/09-outputs-reporting.png)
+One empty account for attacks, and one real account that only supplies normal activity. [More](extensions/README.md#g2-and-g6-cloudtrail-from-real-accounts)
 
-### İsteğe bağlı genişlemeler
+![CloudTrail from two AWS accounts into Splunk](docs/diagrams/11-g2-g6-cloudtrail.png)
 
-#### G1: canlı Windows saldırıları
+### G3: staging and production
 
-Atomic Red Team bir VM'de saldırıyı çalıştırır, loglar Splunk'a gider ve aynı kurallar denenir. [Ayrıntı](extensions/README.md#g1-canlı-windows-saldırıları)
+A second Splunk, with a manual approval before anything reaches production. [More](extensions/README.md#g3-staging-and-production)
 
-![G1: canlı Windows saldırıları](docs/diagrams/10-g1-windows-lab.png)
+![Staging, approval and production](docs/diagrams/12-g3-staging-production.png)
 
-#### G2 ve G6: CloudTrail toplama
+### G4: automated response
 
-İki AWS hesabı aynı yolu kullanır. Lab hesabında saldırı çalıştırılır, e-ticaret hesabında asla. [Ayrıntı](extensions/README.md#g2-ve-g6-cloudtrail-toplama)
+When A1 fires in the lab account, the new access key gets disabled. [More](extensions/README.md#g4-automated-response)
 
-![G2 ve G6: CloudTrail toplama](docs/diagrams/11-g2-g6-cloudtrail.png)
-
-#### G3: staging ve production
-
-Kural önce staging'de test edilir, production'a bir insanın onayıyla geçer. [Ayrıntı](extensions/README.md#g3-staging-ve-production)
-
-![G3: staging ve production](docs/diagrams/12-g3-staging-production.png)
-
-#### G4: otomatik müdahale
-
-A1 alert'i gelince oluşturulan access key lab hesabında otomatik kapatılır. [Ayrıntı](extensions/README.md#g4-otomatik-müdahale)
-
-![G4: otomatik müdahale](docs/diagrams/13-g4-soar-response.png)
+![From an A1 alert to a disabled access key](docs/diagrams/13-g4-soar-response.png)
