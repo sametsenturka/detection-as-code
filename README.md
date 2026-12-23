@@ -4,6 +4,24 @@ Windows ve AWS için tek bir Detection-as-Code sistemi: kurallar Git'te durur, r
 
 > **Durum:** iskelet. Henüz yazılmış kural yok; `dac` komutları tanımlı ama içleri boş.
 
+## Mimari
+
+![Genel bakış: veri kaynakları, Splunk, kod ve otomasyon, çıktılar](docs/diagrams/00-overview.png)
+
+Loglar soldan Splunk'a girer, kurallar orada çalışır, sağda alert ve raporlar çıkar. Kurallar Splunk'a elle değil, alttaki kod katmanından gider. Kesik çizgili kutular isteğe bağlı genişlemelerdir. Diyagram hedef tasarımı gösterir.
+
+| Merak ettiğin | Sayfa |
+|---|---|
+| Parçalar ve veri akışı | [Mimari](docs/architecture.md) |
+| Splunk nerede çalışıyor, nasıl erişiliyor? | [Altyapı](infra/README.md) |
+| Kurallar nasıl test ediliyor? | [Testler](tests/README.md) |
+| PR'dan Splunk'a nasıl gidiyor? | [CI/CD](docs/ci_cd.md) |
+| `dac` komutları ne yapıyor? | [dac CLI](dac/README.md) |
+| Canlı akış ve triage | [Replay](replay/README.md) |
+| Coverage nasıl ölçülüyor? | [Raporlar](reports/README.md) |
+| Çekirdekten sonra ne var? | [Genişlemeler](extensions/README.md) |
+| Bütün diyagramlar | [Diyagramlar](docs/diagrams/README.md) |
+
 ## Tespit backlog'u
 
 | # | Dosya adı | ATT&CK | Durum |
@@ -58,7 +76,7 @@ pytest
 
 ## CI
 
-`pr.yml` her PR'da ve `main`'e push'ta YAML lint ile pytest çalıştırır. Aşağıdakiler ilgili fazda eklenecek:
+`pr.yml` her PR'da ve `main`'e push'ta YAML lint ile pytest çalıştırır. Aşağıdakiler ilgili fazda eklenecek ([tasarımı](docs/ci_cd.md)):
 
 | Workflow | Faz | Runner |
 |---|---|---|
